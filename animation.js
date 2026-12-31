@@ -25,6 +25,12 @@ const heading = message.parentElement;
 const caption = forFriends ? "Happy New Year, dear friends" : heading.getAttribute("aria-label");
 heading.setAttribute("aria-label", caption);
 document.querySelector("#wish").textContent = `'${caption}'`;
+if (forFriends) {
+  canvas.setAttribute("aria-label", "Золотая звезда поднимается над ёлкой из символов, вспыхивает от гирлянды и мигает на верхушке");
+  document.querySelectorAll("[data-star-name]").forEach(element => {
+    element.textContent = "star";
+  });
+}
 const garlandStart = 4.9;
 const garlandDuration = 5.8;
 const duration = garlandStart + garlandDuration;
@@ -445,6 +451,42 @@ function drawStar(age) {
   context.fill();
 }
 
+const friendsStarOutline = new Path2D();
+for (let point = 0; point < 10; point++) {
+  const angle = -Math.PI / 2 + point * Math.PI / 5;
+  const radius = point % 2 === 0 ? 1 : .48;
+  const x = Math.cos(angle) * radius;
+  const y = Math.sin(angle) * radius;
+  if (point === 0) friendsStarOutline.moveTo(x, y);
+  else friendsStarOutline.lineTo(x, y);
+}
+friendsStarOutline.closePath();
+
+function drawFriendsStar(time, appearance) {
+  const lift = ease((time - 2.12) / 2.57);
+  const age = time - duration;
+  const steady = reducedMotion.matches;
+  const flash = age >= 0 && !steady ? Math.exp(-age * 6) : 0;
+  const blink = age >= 0 && !steady ? (.5 + .5 * Math.cos(age * 5)) ** 2 : .76;
+  const radius = mix(65, 20, lift);
+  const y = mix(heartCenter, topperY, lift);
+  const light = age < 0 ? .72 : .28 + blink * .72;
+  glow(center, y, radius * (1.65 + blink * .25 + flash),
+    "#ffc952", appearance * clamp(light * .44 + flash * .66));
+
+  context.save();
+  context.translate(center, y);
+  context.scale(radius, radius);
+  const facets = context.createLinearGradient(-.65, -1, .65, .8);
+  facets.addColorStop(0, flash > .35 ? "#ffffff" : "#fff9cc");
+  facets.addColorStop(.5, flash > .35 ? "#fff5ac" : "#ffd461");
+  facets.addColorStop(1, "#f19a23");
+  context.globalAlpha = appearance * clamp(.2 + light * .8 + flash);
+  context.fillStyle = facets;
+  context.fill(friendsStarOutline);
+  context.restore();
+}
+
 function render(time) {
   const morph = ease((time - 2.02) / 2.7);
   const appearance = ease(time / .82);
@@ -458,7 +500,7 @@ function render(time) {
   context.clearRect(0, 0, width, height);
   context.textAlign = "center";
   context.textBaseline = "middle";
-  glow(center, heartCenter, 145, "#a814454c", (1 - morph) * appearance);
+  if (!forFriends) glow(center, heartCenter, 145, "#a814454c", (1 - morph) * appearance);
   glow(center, 305, 175, "#276c6338", morph * .73);
   drawSparks(time, morph);
   if (head > 0) {
@@ -467,7 +509,8 @@ function render(time) {
   }
   drawParticles(time, appearance, cosine, sine);
   if (head > 0) drawGarland(time, head, true);
-  if (time < duration) drawHeart(time, appearance);
+  if (forFriends) drawFriendsStar(time, appearance);
+  else if (time < duration) drawHeart(time, appearance);
   else drawStar(time - duration);
   context.globalAlpha = 1;
 

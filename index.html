@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050807">
   <title>made with &lt;3</title>
   <link rel="stylesheet" href="style.css?v=5">
-  <script src="animation.js?v=7" defer></script>
+  <script src="animation.js?v=8" defer></script>
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -22,8 +22,8 @@
       </div>
       <ol class="code">
         <li><code><b>const</b> wish = <em id="wish"></em></code></li>
-        <li><code><b>const</b> heart = <span>fill</span>(wish)</code></li>
-        <li><code><b>const</b> tree = <span>grow</span>(heart)</code></li>
+        <li><code><b>const</b> <span data-star-name>heart</span> = <span>fill</span>(wish)</code></li>
+        <li><code><b>const</b> tree = <span>grow</span>(<span data-star-name>heart</span>)</code></li>
         <li><code><b>await</b> tree.<span>unfold</span>()</code></li>
         <li><code><b>await</b> light.<span>spiralTo</span>(tree.top)</code></li>
       </ol>
