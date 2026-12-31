@@ -26,7 +26,7 @@ const caption = forFriends ? "Поздравляю с новым 2027 годом
 heading.setAttribute("aria-label", caption);
 document.querySelector("#wish").textContent = `'${caption}'`;
 if (forFriends) {
-  canvas.setAttribute("aria-label", "Золотая звезда мигает на верхушке ёлки, а со снегом по бокам подлетают цифры 20 и 27");
+  canvas.setAttribute("aria-label", "Золотая звезда мигает на ёлке. Со снегом подлетают цифры, и игрушечный молоток превращает 20 72 в 20 27");
   document.querySelectorAll("[data-star-name]").forEach(element => {
     element.textContent = "star";
   });
@@ -488,33 +488,105 @@ function drawFriendsStar(time, appearance) {
 }
 
 const yearDigits = [
-  { label: "20", side: -1, landingY: 225, travel: 1.55 },
-  { label: "27", side: 1, landingY: 225, travel: 1.7 }
+  { label: "2", side: -1, start: 0, travel: 1.34, offset: 116, arc: 27 },
+  { label: "0", side: -1, start: .26, travel: 1.44, offset: 86, arc: 49 },
+  { label: "7", side: 1, start: .12, travel: 1.39, offset: 85, arc: 42, swap: 1 },
+  { label: "2", side: 1, start: .44, travel: 1.43, offset: 115, arc: 23, swap: -1 }
 ];
+const yearY = 225;
+const hammerImpact = 3.02;
+const digitGap = 30;
 
-function yearPosition(digit, progress) {
+function yearPosition(digit, progress, swap = 0) {
   const arrival = 1 - (1 - progress) ** 3;
-  const overshoot = Math.sin(progress * Math.PI) ** 2 * progress * 13;
+  const sweep = Math.sin(progress * Math.PI);
+  const overshoot = sweep ** 2 * progress * 9;
+  const lane = digit.swap ?? 0;
   return {
-    x: center + digit.side * (mix(center + 38, 118, arrival) - overshoot),
-    y: digit.landingY + 72 * (1 - arrival) - Math.sin(progress * Math.PI) * 37
+    x: center + digit.side * (mix(center + 34, digit.offset, arrival) - overshoot + lane * digitGap * swap),
+    y: yearY + 72 * (1 - arrival) - sweep * digit.arc + lane * Math.sin(swap * Math.PI) * 28
   };
+}
+
+function drawHammer(spinTime) {
+  const age = spinTime - hammerImpact;
+  if (age <= -.66 || age >= .82) return;
+  const pop = ease((age + .66) / .24);
+  const swing = ease((age + .23) / .23);
+  const rebound = ease(age / .34);
+  const leave = ease((age - .45) / .37);
+  const x = mix(392, 320, pop) + swing * 13 + rebound * 24 + leave * 37;
+  const y = mix(149, 140, pop) + swing * 44 - rebound * 35 - leave * 14;
+  const angle = mix(.62, -.92, swing) + rebound * .83;
+  const scale = mix(.34, 1, pop) * (1 - leave * .4);
+
+  glow(x, y, 49, "#fd8a2d", pop * (1 - leave) * .35);
+  context.save();
+  context.translate(x, y);
+  context.rotate(angle);
+  context.scale(scale, scale);
+  context.globalAlpha = pop * (1 - leave);
+  context.lineWidth = 2;
+  context.strokeStyle = "#063a2d";
+  context.fillStyle = "#10995b";
+  context.beginPath();
+  context.roundRect(-6, 3, 12, 45, 5);
+  context.fill();
+  context.stroke();
+  context.fillStyle = "#75e692";
+  context.fillRect(-2, 14, 3, 24);
+  context.fillStyle = "#ff8a29";
+  context.strokeStyle = "#8d310d";
+  context.beginPath();
+  context.roundRect(-23, -11, 46, 22, 7);
+  context.fill();
+  context.stroke();
+  context.fillStyle = "#ffd758";
+  for (const end of [-25, 18]) {
+    context.beginPath();
+    context.roundRect(end, -13, 7, 26, 2.5);
+    context.fill();
+  }
+  context.fillStyle = "#ffc177";
+  context.fillRect(-13, -7, 22, 3);
+  context.restore();
+}
+
+function drawYearImpact(age) {
+  if (age < 0 || age >= .55) return;
+  const spread = ease(age / .55);
+  context.save();
+  glow(center + 100, yearY - 14, 23 + spread * 22, "#fff1aa", (1 - spread) * .94);
+  for (let index = 0; index < 13; index++) {
+    const angle = index * tau / 13;
+    const radius = mix(7, 42 + (index % 3) * 9, spread);
+    const size = mix(4, 1, spread);
+    context.globalAlpha = (1 - spread) * .94;
+    context.fillStyle = ["#ffd86c", "#ff882c", "#63ee9d"][index % 3];
+    context.fillRect(center + 100 + radius * Math.cos(angle),
+      yearY - 14 + radius * Math.sin(angle), size, size);
+  }
+  context.restore();
 }
 
 function drawYear(spinTime) {
   const animate = !reducedMotion.matches;
   if (animate && spinTime <= 0) return;
+  const afterHit = spinTime - hammerImpact;
+  const swap = animate ? ease(afterHit / .63) : 1;
 
   context.save();
-  context.font = "800 52px ui-monospace, monospace";
+  context.font = "800 48px ui-monospace, monospace";
   context.textBaseline = "middle";
   context.textAlign = "center";
   for (const digit of yearDigits) {
-    const progress = animate ? clamp(spinTime / digit.travel) : 1;
-    const { x, y } = yearPosition(digit, progress);
+    const flightTime = spinTime - digit.start;
+    if (animate && flightTime <= 0) continue;
+    const progress = animate ? clamp(flightTime / digit.travel) : 1;
+    const { x, y } = yearPosition(digit, progress, swap);
     const reveal = ease(progress / .32);
     const sparksFade = 1 - ease((progress - .72) / .28);
-    const trail = animate ? Math.min(1, spinTime / .22) * sparksFade : 0;
+    const trail = animate ? Math.min(1, flightTime / .22) * sparksFade : 0;
 
     if (trail > 0) {
       context.fillStyle = "#ffe093";
@@ -530,11 +602,12 @@ function drawYear(spinTime) {
       }
     }
 
-    glow(x, y, 49, "#ffbd4b", reveal * .26);
+    const turning = (digit.swap ?? 0) * Math.sin(swap * Math.PI);
+    glow(x, y, 37, "#ffbd4b", reveal * .22);
     context.save();
     context.translate(x, y);
-    context.rotate(digit.side * (1 - progress) ** 2 * .28);
-    const scale = mix(.76, 1, progress);
+    context.rotate(digit.side * (1 - progress) ** 2 * .28 + turning * .27);
+    const scale = mix(.76, 1, progress) + Math.abs(turning) * .1;
     context.scale(scale, scale);
     const goldInk = context.createLinearGradient(0, -27, 0, 24);
     goldInk.addColorStop(0, "#fff5cf");
@@ -547,6 +620,10 @@ function drawYear(spinTime) {
     context.fillStyle = goldInk;
     context.fillText(digit.label, 0, 0);
     context.restore();
+  }
+  if (animate) {
+    drawYearImpact(afterHit);
+    drawHammer(spinTime);
   }
   context.restore();
 }
