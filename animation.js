@@ -22,7 +22,7 @@ const pageParams = new URLSearchParams(location.search);
 const forFriends = (telegramParams.get("tgWebAppStartParam") ??
   pageParams.get("tgWebAppStartParam") ?? pageParams.get("variant")) === "friends";
 const heading = message.parentElement;
-const caption = forFriends ? "Поздравляю с новым 2027 годом!" : heading.getAttribute("aria-label");
+const caption = forFriends ? "Поздравляю с Новым 2027 Годом!" : heading.getAttribute("aria-label");
 heading.setAttribute("aria-label", caption);
 document.querySelector("#wish").textContent = `'${caption}'`;
 if (forFriends) {
