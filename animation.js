@@ -22,11 +22,11 @@ const pageParams = new URLSearchParams(location.search);
 const forFriends = (telegramParams.get("tgWebAppStartParam") ??
   pageParams.get("tgWebAppStartParam") ?? pageParams.get("variant")) === "friends";
 const heading = message.parentElement;
-const caption = forFriends ? "Happy New Year, dear friends" : heading.getAttribute("aria-label");
+const caption = forFriends ? "Поздравляю с новым 2027 годом!" : heading.getAttribute("aria-label");
 heading.setAttribute("aria-label", caption);
 document.querySelector("#wish").textContent = `'${caption}'`;
 if (forFriends) {
-  canvas.setAttribute("aria-label", "Золотая звезда поднимается над ёлкой из символов, вспыхивает от гирлянды и мигает на верхушке");
+  canvas.setAttribute("aria-label", "Золотая звезда мигает на верхушке ёлки, а со снегом по бокам подлетают цифры 20 и 27");
   document.querySelectorAll("[data-star-name]").forEach(element => {
     element.textContent = "star";
   });
@@ -487,6 +487,70 @@ function drawFriendsStar(time, appearance) {
   context.restore();
 }
 
+const yearDigits = [
+  { label: "20", side: -1, landingY: 225, travel: 1.55 },
+  { label: "27", side: 1, landingY: 225, travel: 1.7 }
+];
+
+function yearPosition(digit, progress) {
+  const arrival = 1 - (1 - progress) ** 3;
+  const overshoot = Math.sin(progress * Math.PI) ** 2 * progress * 13;
+  return {
+    x: center + digit.side * (mix(center + 38, 118, arrival) - overshoot),
+    y: digit.landingY + 72 * (1 - arrival) - Math.sin(progress * Math.PI) * 37
+  };
+}
+
+function drawYear(spinTime) {
+  const animate = !reducedMotion.matches;
+  if (animate && spinTime <= 0) return;
+
+  context.save();
+  context.font = "800 52px ui-monospace, monospace";
+  context.textBaseline = "middle";
+  context.textAlign = "center";
+  for (const digit of yearDigits) {
+    const progress = animate ? clamp(spinTime / digit.travel) : 1;
+    const { x, y } = yearPosition(digit, progress);
+    const reveal = ease(progress / .32);
+    const sparksFade = 1 - ease((progress - .72) / .28);
+    const trail = animate ? Math.min(1, spinTime / .22) * sparksFade : 0;
+
+    if (trail > 0) {
+      context.fillStyle = "#ffe093";
+      for (let index = 1; index <= 18; index++) {
+        const age = index / 18;
+        const previous = yearPosition(digit, Math.max(0, progress - age * .22));
+        const drift = Math.sin(index * 12.9898) * (3 + age * 12);
+        context.globalAlpha = trail * (1 - age) * .72;
+        context.beginPath();
+        context.arc(previous.x + digit.side * (16 + age * 13), previous.y + drift,
+          mix(2.3, .55, age), 0, tau);
+        context.fill();
+      }
+    }
+
+    glow(x, y, 49, "#ffbd4b", reveal * .26);
+    context.save();
+    context.translate(x, y);
+    context.rotate(digit.side * (1 - progress) ** 2 * .28);
+    const scale = mix(.76, 1, progress);
+    context.scale(scale, scale);
+    const goldInk = context.createLinearGradient(0, -27, 0, 24);
+    goldInk.addColorStop(0, "#fff5cf");
+    goldInk.addColorStop(.48, "#ffdf87");
+    goldInk.addColorStop(1, "#eaa33e");
+    context.globalAlpha = reveal;
+    context.strokeStyle = "#784522";
+    context.lineWidth = 2;
+    context.strokeText(digit.label, 0, 0);
+    context.fillStyle = goldInk;
+    context.fillText(digit.label, 0, 0);
+    context.restore();
+  }
+  context.restore();
+}
+
 function render(time) {
   const morph = ease((time - 2.02) / 2.7);
   const appearance = ease(time / .82);
@@ -512,6 +576,7 @@ function render(time) {
   if (forFriends) drawFriendsStar(time, appearance);
   else if (time < duration) drawHeart(time, appearance);
   else drawStar(time - duration);
+  if (forFriends && time >= duration) drawYear(spinTime);
   context.globalAlpha = 1;
 
   const typed = caption.slice(0, Math.floor(time * 16) + 1);
