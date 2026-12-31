@@ -17,7 +17,13 @@ const treeTop = 82;
 const treeBase = 399;
 const heartCenter = 214;
 const topperY = 63;
-const caption = message.parentElement.getAttribute("aria-label");
+const telegramParams = new URLSearchParams(location.hash.slice(1));
+const pageParams = new URLSearchParams(location.search);
+const forFriends = (telegramParams.get("tgWebAppStartParam") ??
+  pageParams.get("tgWebAppStartParam") ?? pageParams.get("variant")) === "friends";
+const heading = message.parentElement;
+const caption = forFriends ? "Happy New Year, dear friends" : heading.getAttribute("aria-label");
+heading.setAttribute("aria-label", caption);
 document.querySelector("#wish").textContent = `'${caption}'`;
 const garlandStart = 4.9;
 const garlandDuration = 5.8;
@@ -25,7 +31,9 @@ const duration = garlandStart + garlandDuration;
 const rotationPeriod = 19;
 const tilt = .105;
 const glyphs = "01{}<>/+=:;*#[]letconstawait";
-const branchGlyphs = "love you тебя люблю je t’aime ich liebe dich te amo kocham Cię ";
+const branchGlyphs = forFriends
+  ? "happy new year cheers friends с новым годом bonne année "
+  : "love you тебя люблю je t’aime ich liebe dich te amo kocham Cię ";
 const garland = "const light = tree.glow(); await light.spiralTo(tree.top); ";
 const pink = ["#80102e", "#c91c3b", "#fa334d", "#ff788e", "#ffd7e1"];
 const green = ["#021a17","#05342c","#0c594a","#14816b","#2bb497","#71e3c6","#c1ffed","#f3fffc"];
@@ -513,7 +521,6 @@ resizeCanvas();
 play();
 
 function connectTelegram() {
-  const telegramParams = new URLSearchParams(location.hash.slice(1));
   if (!telegramParams.has("tgWebAppPlatform") && !telegramParams.has("tgWebAppData")) return;
   const sdk = document.createElement("script");
   sdk.src = "https://telegram.org/js/telegram-web-app.js";
