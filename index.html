@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050807">
+  <title>made with &lt;3</title>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script src="animation.js?v=6" defer></script>
+</head>
+<body>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <main class="card">
+    <h1 aria-label="happy New Year, princess )"><span id="message" aria-hidden="true"></span></h1>
+    <canvas id="scene" width="440" height="465" role="img"
+      aria-label="Сердце из символов превращается в ёлку с гирляндой из кода и золотой звездой"></canvas>
+    <section class="editor" aria-label="Код открытки">
+      <div class="editor-bar">
+        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>wish.ts</span>
+        <button type="button" id="replay" aria-label="Повторить анимацию" title="Повторить анимацию">↻</button>
+      </div>
+      <ol class="code">
+        <li><code><b>const</b> wish = <em id="wish"></em></code></li>
+        <li><code><b>const</b> heart = <span>fill</span>(wish)</code></li>
+        <li><code><b>const</b> tree = <span>grow</span>(heart)</code></li>
+        <li><code><b>await</b> tree.<span>unfold</span>()</code></li>
+        <li><code><b>await</b> light.<span>spiralTo</span>(tree.top)</code></li>
+      </ol>
+      <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+    </section>
+  </main>
+</body>
+</html>
